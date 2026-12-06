@@ -1,6 +1,7 @@
 # Local Python virtual environment
 .venv/
 data/cache/
+data/local/
 output/
 
 # Python generated files

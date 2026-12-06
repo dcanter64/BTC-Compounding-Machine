@@ -1,0 +1,113 @@
+{
+  "declared_on": "2026-12-05",
+  "purpose": "Fixed retrospective chronology and sensitivity test; never optimize thresholds or choose a winner from outcomes.",
+  "fixed_price_file": "output/phase9_validation/completed_price_input.csv",
+  "sha256": "c3e6da81b1a0a8c3afc4f01f64ff17b1bbe17d630c799902bf924d57aa37aeba",
+  "data_cutoff": "2026-12-04",
+  "history_start": "2014-09-17",
+  "base_settings": {
+    "buy_threshold": -1.5,
+    "sell_threshold": 2.0,
+    "buy_amount": 1000.0,
+    "sell_amount": 500.0,
+    "min_training_observations": 730,
+    "initial_capital": 10000.0
+  },
+  "chronological_windows": [
+    {
+      "id": "2017_2019",
+      "start": "2017-01-01",
+      "end": "2019-12-31"
+    },
+    {
+      "id": "2020_2022",
+      "start": "2020-01-01",
+      "end": "2022-12-31"
+    },
+    {
+      "id": "2023_2026",
+      "start": "2023-01-01",
+      "end": "2026-12-04"
+    }
+  ],
+  "starting_btc_value_fractions": {
+    "cash": 0.0,
+    "mixed": 0.5,
+    "btc_heavy": 0.8
+  },
+  "cost_cases": {
+    "zero": {
+      "fee_bps": 0,
+      "spread_bps": 0,
+      "slippage_bps": 0
+    },
+    "illustrative": {
+      "fee_bps": 25,
+      "spread_bps": 20,
+      "slippage_bps": 10
+    }
+  },
+  "primary": "Cross all 3 windows x 3 starting allocations x 2 cost cases; no reserves or deposits; equal $10k capital at first actionable close.",
+  "funding_sensitivity": {
+    "allocation": "mixed",
+    "cost_case": "illustrative",
+    "contribution_amount": 100,
+    "contribution_frequency": "monthly",
+    "minimum_cash": 500,
+    "core_fraction_of_starting_btc": 0.5,
+    "windows": "all"
+  },
+  "threshold_sensitivity": {
+    "allocation": "mixed",
+    "cost_case": "illustrative",
+    "pairs": {
+      "closer": [
+        -1.0,
+        1.5
+      ],
+      "farther": [
+        -2.0,
+        2.5
+      ]
+    },
+    "windows": "all",
+    "note": "Illustrative fixed sensitivity bounds, not optimized parameters or recommendations."
+  },
+  "common_end_sensitivity": {
+    "starts": [
+      "2017-01-01",
+      "2020-01-01"
+    ],
+    "end": "2026-12-04",
+    "allocation": "mixed",
+    "cost_case": "illustrative",
+    "note": "Also compare primary 2023_2026 mixed illustrative case."
+  },
+  "history_anchor_sensitivity": {
+    "starts": [
+      "2016-01-01",
+      "2017-01-01"
+    ],
+    "windows": [
+      "2020_2022",
+      "2023_2026"
+    ],
+    "allocation": "mixed",
+    "cost_case": "illustrative",
+    "note": "Change only training-history origin, preserving 730-day warm-up and test dates."
+  },
+  "predeclared_metrics": [
+    "ending_value",
+    "time_weighted_return",
+    "max_drawdown",
+    "net_btc",
+    "average_cash_exposure",
+    "execution_fraction",
+    "days_without_trade",
+    "skip_reasons",
+    "matched_benchmarks",
+    "zone_persistence",
+    "anchor_disagreement"
+  ],
+  "limitations": "The full history was available during earlier development. These are retrospective chronological holdouts, not prospectively unseen samples. Settings are fixed before this matrix is run; no outcome-based selection or training on future data. Costs are hypothetical."
+}

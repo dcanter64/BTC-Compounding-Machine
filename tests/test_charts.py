@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
 
 from src.charts import (
     create_backtest_performance_figure,
@@ -68,3 +70,33 @@ def test_dashboard_figures_are_created_in_memory() -> None:
 
     assert trend_figure.axes[0].get_yscale() == "log"
     assert performance_figure.axes[0].get_title() == "BTC Compounding Machine vs Buy and Hold"
+
+
+def test_authoritative_chart_uses_each_days_prior_sigma_and_only_entry_markers():
+    from src.decision import build_authoritative_signals
+    from tests.test_dashboard import rule_prices, WARMUP
+
+    result = build_authoritative_signals(rule_prices(), -1.5, 2.0, min_training_observations=WARMUP)
+    history = result.signal_history
+    figure = create_btc_log_trend_figure(
+        history, signal_events=result.signal_events,
+        residual_sigma=history["residual_standard_deviation"],
+        buy_threshold=-1.5, sell_threshold=2.0, title="Prior-only fixture",
+    )
+    try:
+        axis = figure.axes[0]
+        lines = {line.get_label(): line.get_ydata() for line in axis.lines}
+        assert np.allclose(lines["BUY threshold (-1.50)"], np.exp(
+            history["predicted_log_price"] - 1.5 * history["residual_standard_deviation"]
+        ))
+        assert np.allclose(lines["SELL threshold (+2.00)"], np.exp(
+            history["predicted_log_price"] + 2.0 * history["residual_standard_deviation"]
+        ))
+        for collection in axis.collections:
+            event_type = collection.get_label().split()[0]
+            expected = result.signal_events.loc[result.signal_events["signal"] == event_type]
+            assert len(collection.get_offsets()) == len(expected)
+            assert np.allclose(collection.get_offsets()[:, 1], expected["close"])
+        assert axis.get_title() == "Prior-only fixture"
+    finally:
+        plt.close(figure)

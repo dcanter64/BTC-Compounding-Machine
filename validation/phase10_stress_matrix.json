@@ -1,0 +1,55 @@
+{
+  "fixed_price_file": "output/phase9_validation/completed_price_input.csv",
+  "sha256": "c3e6da81b1a0a8c3afc4f01f64ff17b1bbe17d630c799902bf924d57aa37aeba",
+  "data_cutoff": "2026-12-04",
+  "history_start": "2014-09-17",
+  "base_settings": {
+    "buy_threshold": -1.5,
+    "sell_threshold": 2.0,
+    "buy_amount": 1000.0,
+    "sell_amount": 500.0,
+    "min_training_observations": 730,
+    "initial_capital": 10000.0
+  },
+  "starting_btc_value_fractions": {
+    "cash": 0.0,
+    "mixed": 0.5,
+    "btc_heavy": 0.8
+  },
+  "predeclared_metrics": [
+    "ending_value",
+    "time_weighted_return",
+    "max_drawdown",
+    "net_btc",
+    "average_cash_exposure",
+    "execution_fraction",
+    "days_without_trade",
+    "skip_reasons",
+    "matched_benchmarks",
+    "zone_persistence",
+    "anchor_disagreement"
+  ],
+  "limitations": "The full history was available during earlier development. These are retrospective chronological holdouts, not prospectively unseen samples. Settings are fixed before this matrix is run; no outcome-based selection or training on future data. Costs are hypothetical.",
+  "declared_on": "2026-12-05",
+  "purpose": "Supplementary net-decline stress cases, declared after primary matrix completion but before stress runs. Primary windows all had positive endpoint BTC returns despite deep drawdowns; add full 2018 and 2022 calendar years for coverage. No threshold selection or tuning.",
+  "chronological_windows": [
+    {
+      "id": "2018",
+      "start": "2018-01-01",
+      "end": "2018-12-31"
+    },
+    {
+      "id": "2022",
+      "start": "2022-01-01",
+      "end": "2022-12-31"
+    }
+  ],
+  "cost_cases": {
+    "illustrative": {
+      "fee_bps": 25,
+      "spread_bps": 20,
+      "slippage_bps": 10
+    }
+  },
+  "primary": "Six secondary cases: two fixed calendar years x three allocation cases, same default threshold and gross amounts, no reserves or contributions."
+}

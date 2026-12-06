@@ -93,7 +93,11 @@ def plot_backtest_performance(daily_values: pd.DataFrame, output_path: Path) -> 
         daily_values["date"], daily_values["buy_and_hold_value"],
         label="Bitcoin buy and hold", color="#f7931a", linewidth=1.6,
     )
-    axis.set_title("BTC Compounding Machine vs Buy and Hold")
+    if "passive_value" in daily_values:
+        axis.plot(daily_values["date"], daily_values["passive_value"], label="Matched passive allocation", color="#4e8c69", linewidth=1.6)
+    if "funded_capital" in daily_values:
+        axis.plot(daily_values["date"], daily_values["funded_capital"], label="External funded capital", color="#777777", linestyle="--", linewidth=1.4)
+    axis.set_title("BTC Compounding Machine vs Matched Benchmarks" if "passive_value" in daily_values else "BTC Compounding Machine vs Buy and Hold")
     axis.set_xlabel("Date")
     axis.set_ylabel("Portfolio value (USD)")
     axis.grid(True, alpha=0.25)
@@ -108,9 +112,10 @@ def create_btc_log_trend_figure(
     modeled_data: pd.DataFrame,
     *,
     signal_events: pd.DataFrame | None = None,
-    residual_sigma: float | None = None,
+    residual_sigma: float | pd.Series | None = None,
     buy_threshold: float | None = None,
     sell_threshold: float | None = None,
+    title: str = "BTC Price vs Log Trend",
 ):
     """Create an in-memory BTC log-trend figure for the Streamlit dashboard."""
     required_columns = {
@@ -136,8 +141,9 @@ def create_btc_log_trend_figure(
             )
     if (buy_threshold is None) != (sell_threshold is None):
         raise ValueError("BUY and SELL thresholds must be supplied together.")
-    if buy_threshold is not None and (residual_sigma is None or residual_sigma <= 0):
-        raise ValueError("A positive residual sigma is required for selected threshold bands.")
+    if buy_threshold is not None:
+        if residual_sigma is None or not np.all(np.isfinite(residual_sigma)) or not np.all(residual_sigma > 0):
+            raise ValueError("A positive finite residual sigma is required for selected threshold bands.")
 
     figure, axis = plt.subplots(figsize=(14, 8))
     axis.plot(modeled_data["date"], modeled_data["close"], label="BTC close", color="#f7931a", linewidth=1.4)
@@ -166,7 +172,7 @@ def create_btc_log_trend_figure(
         if not sell_events.empty:
             axis.scatter(sell_events["date"], sell_events["close"], label="SELL event", color="#d62728", marker="v", s=55, zorder=4)
     axis.set_yscale("log")
-    axis.set_title("BTC Price vs Log Trend")
+    axis.set_title(title)
     axis.set_xlabel("Date")
     axis.set_ylabel("BTC-USD price (log scale)")
     axis.grid(True, which="both", alpha=0.25)
@@ -192,7 +198,11 @@ def create_backtest_performance_figure(daily_values: pd.DataFrame):
         daily_values["date"], daily_values["buy_and_hold_value"],
         label="Bitcoin buy and hold", color="#f7931a", linewidth=1.6,
     )
-    axis.set_title("BTC Compounding Machine vs Buy and Hold")
+    if "passive_value" in daily_values:
+        axis.plot(daily_values["date"], daily_values["passive_value"], label="Matched passive allocation", color="#4e8c69", linewidth=1.6)
+    if "funded_capital" in daily_values:
+        axis.plot(daily_values["date"], daily_values["funded_capital"], label="External funded capital", color="#777777", linestyle="--", linewidth=1.4)
+    axis.set_title("BTC Compounding Machine vs Matched Benchmarks" if "passive_value" in daily_values else "BTC Compounding Machine vs Buy and Hold")
     axis.set_xlabel("Date")
     axis.set_ylabel("Portfolio value (USD)")
     axis.grid(True, alpha=0.25)

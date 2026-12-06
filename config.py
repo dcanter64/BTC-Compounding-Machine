@@ -9,6 +9,7 @@ DATA_FREQUENCY = "1d"
 HISTORY_START = "2014-09-17"
 MAX_STALE_DAYS = 3
 CACHE_PATH = PROJECT_ROOT / "data" / "cache" / "btc_usd_daily.csv"
+LIVE_PORTFOLIO_PATH = PROJECT_ROOT / "data" / "local" / "portfolio.sqlite3"
 CHART_PATH = PROJECT_ROOT / "output" / "btc_price_vs_log_trend.png"
 SIGNAL_EVENTS_PATH = PROJECT_ROOT / "output" / "signal_events.csv"
 PORTFOLIO_LEDGER_PATH = PROJECT_ROOT / "output" / "portfolio_ledger.csv"

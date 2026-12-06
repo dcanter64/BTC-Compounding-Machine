@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from decimal import Decimal, InvalidOperation
 import math
 
 import pandas as pd
@@ -60,6 +61,66 @@ class PortfolioSimulation:
     state: PortfolioState
     ledger: pd.DataFrame
     skipped_events: pd.DataFrame
+
+
+def decimal_value(value, name: str, *, positive: bool = False) -> Decimal:
+    """Validate an exact decimal amount without accepting NaN or infinity."""
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise PortfolioError(f"{name} must be numeric.") from exc
+    if not number.is_finite() or number < 0 or (positive and number == 0):
+        raise PortfolioError(f"{name} must be finite and {'positive' if positive else 'non-negative'}.")
+    return number
+
+
+@dataclass(frozen=True)
+class SpotTradeCheck:
+    quantity: Decimal
+    cash_after: Decimal
+    btc_after: Decimal
+    funds_issue: str | None
+    reserve_issue: str | None
+
+    @property
+    def issue(self) -> str | None:
+        return self.funds_issue or self.reserve_issue
+
+
+def check_spot_trade(
+    action: str, *, cash, btc, gross_amount, price, minimum_cash=0,
+    core_btc=0, fee=0, quantity=None,
+) -> SpotTradeCheck:
+    """Shared spot affordability and reserve check. Gross USD excludes USD fees.
+
+    An exact-dollar proposal uses gross / reference price. A manual fill uses
+    its actual quantity and rounded gross amount. No partial fills are inferred.
+    """
+    cash = decimal_value(cash, "Cash")
+    btc = decimal_value(btc, "BTC holdings")
+    gross = decimal_value(gross_amount, "Gross trade amount", positive=True)
+    price = decimal_value(price, "BTC price", positive=True)
+    minimum_cash = decimal_value(minimum_cash, "Minimum cash reserve")
+    core_btc = decimal_value(core_btc, "Core BTC holdings")
+    fee = decimal_value(fee, "USD fee")
+    qty = gross / price if quantity is None else decimal_value(quantity, "BTC quantity", positive=True)
+    if action == BUY:
+        cash_after, btc_after = cash - gross - fee, btc + qty
+    elif action == SELL:
+        cash_after, btc_after = cash + gross - fee, btc - qty
+    else:
+        raise PortfolioError("Spot trade requires BUY or SELL.")
+    funds_issue = None
+    if cash_after < 0:
+        funds_issue = "Insufficient cash for exact BUY amount." if action == BUY and fee == 0 else "Insufficient cash for trade and fees."
+    elif btc_after < 0:
+        funds_issue = "Insufficient BTC for exact SELL amount."
+    reserves = []
+    if cash_after < minimum_cash:
+        reserves.append("Minimum cash reserve would not be maintained.")
+    if btc_after < core_btc:
+        reserves.append("Core BTC holdings would not be maintained.")
+    return SpotTradeCheck(qty, cash_after, btc_after, funds_issue, " ".join(reserves) or None)
 
 
 def _non_negative_finite(value: float, name: str) -> float:
@@ -130,8 +191,9 @@ def _execute_buy(
     price = float(event["close"])
     btc_quantity = buy_amount / price
     base_record = _event_record(event, BUY, buy_amount, btc_quantity)
-    if state.cash < buy_amount:
-        return state, None, {**base_record, "reason": "Insufficient cash for exact BUY amount."}
+    eligibility = check_spot_trade(BUY, cash=state.cash, btc=state.btc_quantity, gross_amount=buy_amount, price=price, quantity=btc_quantity)
+    if eligibility.issue:
+        return state, None, {**base_record, "reason": eligibility.issue}
 
     updated_state = replace(
         state,
@@ -155,8 +217,9 @@ def _execute_sell(
     price = float(event["close"])
     btc_quantity = sell_amount / price
     base_record = _event_record(event, SELL, sell_amount, btc_quantity)
-    if state.btc_quantity < btc_quantity:
-        return state, None, {**base_record, "reason": "Insufficient BTC for exact SELL amount."}
+    eligibility = check_spot_trade(SELL, cash=state.cash, btc=state.btc_quantity, gross_amount=sell_amount, price=price, quantity=btc_quantity)
+    if eligibility.issue:
+        return state, None, {**base_record, "reason": eligibility.issue}
 
     updated_btc = state.btc_quantity - btc_quantity
     updated_state = replace(

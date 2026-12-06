@@ -31,6 +31,15 @@ def _band_column_name(multiplier: float) -> str:
     return f"band_{sign}_{magnitude}_sigma"
 
 
+def add_sigma_bands(data: pd.DataFrame, sigma: float | pd.Series) -> pd.DataFrame:
+    """Add price-space bands from either one fit or each day's prior-only fit."""
+    for multiplier in BAND_MULTIPLIERS:
+        data[_band_column_name(multiplier)] = np.exp(
+            data["predicted_log_price"] + multiplier * sigma
+        )
+    return data
+
+
 def fit_log_trend(price_data: pd.DataFrame) -> LogTrendResult:
     """Fit ``ln(close) = intercept + slope * days_since_start``.
 
@@ -80,10 +89,7 @@ def fit_log_trend(price_data: pd.DataFrame) -> LogTrendResult:
     data["trend_price"] = np.exp(predicted_log_price)
     data["residual"] = residual
     data["z_score"] = residual / residual_standard_deviation
-    for multiplier in BAND_MULTIPLIERS:
-        data[_band_column_name(multiplier)] = np.exp(
-            predicted_log_price + multiplier * residual_standard_deviation
-        )
+    add_sigma_bands(data, residual_standard_deviation)
 
     return LogTrendResult(
         data=data,

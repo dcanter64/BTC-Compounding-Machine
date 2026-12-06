@@ -8,6 +8,7 @@ import pytest
 
 from src.backtest import (
     BacktestConfig,
+    BacktestError,
     add_buy_and_hold_benchmark,
     build_daily_portfolio_values,
     calculate_expanding_log_trend,
@@ -149,3 +150,27 @@ def test_backtest_uses_expanding_signals_and_returns_daily_values() -> None:
     assert result.daily_values["date"].min() == pd.Timestamp("2020-01-04")
     assert "buy_and_hold_value" in result.daily_values
     assert result.summary["starting_date"] == "2020-01-04"
+
+
+def test_replay_excludes_unfinished_daily_close_and_open():
+    prices = synthetic_prices()
+    config = BacktestConfig("2020-01-04", 1000, 0, -0.5, 0.5, 100, 50, 3)
+    before = run_backtest(prices, config, as_of="2020-01-12T23:59:59Z")
+    after = run_backtest(prices, config, as_of="2020-01-13T00:00:00Z")
+    assert before.daily_values["date"].max() == pd.Timestamp("2020-01-11")
+    assert after.daily_values["date"].max() == pd.Timestamp("2020-01-12")
+    assert not (before.execution_events["date"] >= pd.Timestamp("2020-01-12")).any()
+
+
+@pytest.mark.parametrize("kind,message", [("future", "future-dated"), ("gap", "Missing daily candle"), ("open", "opening prices")])
+def test_replay_rejects_unreliable_data(kind, message):
+    prices = synthetic_prices()
+    if kind == "future":
+        prices.loc[11, "date"] = pd.Timestamp("2020-01-14")
+    elif kind == "gap":
+        prices = prices.drop(index=6)
+    else:
+        prices.loc[6, "open"] = np.inf
+    config = BacktestConfig("2020-01-04", 1000, 0, -0.5, 0.5, 100, 50, 3)
+    with pytest.raises(BacktestError, match=message):
+        run_backtest(prices, config, as_of="2020-01-13T00:00:00Z")
