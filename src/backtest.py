@@ -10,6 +10,7 @@ import pandas as pd
 
 from src.portfolio import PortfolioSimulation, simulate_event_ledger
 from src.signals import build_signal_history, find_signal_events, validate_thresholds
+from src.trend_model import is_residual_sigma_usable
 
 
 class BacktestError(ValueError):
@@ -135,7 +136,7 @@ def calculate_expanding_log_trend(
             slope, intercept = np.polyfit(training_time, training_log_prices, deg=1)
             training_residuals = training_log_prices - (intercept + slope * training_time)
             sigma = float(np.std(training_residuals, ddof=0))
-            if not np.isfinite(sigma) or sigma <= np.finfo(float).eps:
+            if not is_residual_sigma_usable(sigma, training_log_prices):
                 raise BacktestError(
                     f"Residual sigma is not usable on {current_date.date()}."
                 )

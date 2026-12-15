@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 
 import numpy as np
 import pandas as pd
@@ -23,6 +24,14 @@ class LogTrendResult:
     slope: float
     residual_standard_deviation: float
     start_date: pd.Timestamp
+
+
+def is_residual_sigma_usable(sigma: float, log_prices: np.ndarray) -> bool:
+    """Check whether the residual spread can support a z-score."""
+    log_price_scale = max(1.0, float(np.max(np.abs(log_prices))))
+    # Allow for rounding in the least-squares fit and residual calculation.
+    roundoff_tolerance = 8 * math.ulp(log_price_scale)
+    return math.isfinite(sigma) and sigma > roundoff_tolerance
 
 
 def _band_column_name(multiplier: float) -> str:
@@ -66,12 +75,9 @@ def fit_log_trend(price_data: pd.DataFrame) -> LogTrendResult:
     predicted_log_price = intercept + slope * days_since_start.to_numpy(dtype=float)
     residual = actual_log_price - predicted_log_price
     residual_standard_deviation = float(np.std(residual, ddof=0))
-    if (
-        not np.isfinite(residual_standard_deviation)
-        or residual_standard_deviation <= np.finfo(float).eps
-    ):
+    if not is_residual_sigma_usable(residual_standard_deviation, actual_log_price):
         raise TrendCalculationError(
-            "Residual standard deviation must be finite and greater than zero."
+            "Residual standard deviation must be finite and above the floating-point tolerance."
         )
 
     data["days_since_start"] = days_since_start.to_numpy(dtype=float)

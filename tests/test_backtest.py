@@ -8,6 +8,7 @@ import pytest
 
 from src.backtest import (
     BacktestConfig,
+    BacktestError,
     add_buy_and_hold_benchmark,
     build_daily_portfolio_values,
     calculate_expanding_log_trend,
@@ -65,6 +66,18 @@ def test_expanding_model_does_not_use_current_or_future_close_to_fit_its_trend()
         baseline.loc[dates_before_future_change, "predicted_log_price"],
         future_comparison.loc[dates_before_future_change, "predicted_log_price"],
     )
+
+
+def test_expanding_model_rejects_roundoff_only_residuals() -> None:
+    training_observations = 5
+    days = np.arange(training_observations + 1)
+    dates = pd.date_range("2024-01-01", periods=len(days), freq="D")
+    prices = pd.DataFrame({"date": dates, "close": np.exp(10 + 0.01 * days)})
+
+    with pytest.raises(BacktestError, match="Residual sigma"):
+        calculate_expanding_log_trend(
+            prices, starting_date=dates[0], min_training_observations=training_observations
+        )
 
 
 def test_daily_portfolio_values_and_benchmark_use_the_same_initial_capital() -> None:
