@@ -240,3 +240,19 @@ def test_yahoo_fetch_retains_timezone_and_excludes_current_day_request(monkeypat
     source.index = source.index.tz_localize(None)
     with pytest.raises(DataValidationError, match="timezone"):
         data_loader._download_yahoo_data(pd.Timestamp("2024-01-01"), pd.Timestamp("2024-01-06"))
+
+
+def test_yahoo_fetch_normalises_multiindex_columns(monkeypatch):
+    import yfinance as yf
+    source = valid_prices().set_index("date")
+    source.index = source.index.tz_localize("UTC")
+    source.index.name = "Date"
+    source.columns = pd.MultiIndex.from_product(
+        [source.columns, ["BTC-USD"]], names=["Price", "Ticker"]
+    )
+    monkeypatch.setattr(yf, "download", lambda *args, **kwargs: source)
+
+    raw = data_loader._download_yahoo_data(pd.Timestamp("2024-01-01"), pd.Timestamp("2024-01-06"))
+
+    assert tuple(raw.columns) == ("date", "open", "high", "low", "close", "volume")
+    assert validate_btc_data(raw)["date"].iloc[-1] == pd.Timestamp("2024-01-05")

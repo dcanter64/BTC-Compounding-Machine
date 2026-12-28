@@ -44,13 +44,30 @@ def test_sigma_bands_are_exponentiated_from_log_space() -> None:
     assert (data["band_neg_2_0_sigma"] < data["trend_price"]).all()
 
 
-def test_flat_residuals_fail_clearly() -> None:
+@pytest.mark.parametrize("observations", [4, 5])
+def test_flat_residuals_fail_clearly(observations: int) -> None:
     data = pd.DataFrame(
         {
-            "date": pd.date_range("2024-01-01", periods=4, freq="D"),
-            "close": np.exp(10 + 0.01 * np.arange(4)),
+            "date": pd.date_range("2024-01-01", periods=observations, freq="D"),
+            "close": np.exp(10 + 0.01 * np.arange(observations)),
         }
     )
 
     with pytest.raises(TrendCalculationError, match="standard deviation"):
         fit_log_trend(data)
+
+
+def test_small_residuals_above_roundoff_are_preserved() -> None:
+    residual_scale = 1e-10
+    # The residual pattern has zero mean and leaves the fitted slope unchanged.
+    residuals = residual_scale * np.array([1.0, -1.0, -1.0, 1.0])
+    data = pd.DataFrame(
+        {
+            "date": pd.date_range("2024-01-01", periods=4, freq="D"),
+            "close": np.exp(10 + 0.01 * np.arange(4) + residuals),
+        }
+    )
+
+    result = fit_log_trend(data)
+
+    assert result.residual_standard_deviation == pytest.approx(residual_scale, rel=1e-3, abs=0.0)

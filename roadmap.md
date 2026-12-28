@@ -39,7 +39,7 @@ Our implementation must remain transparent so every calculation can be inspected
 
 ## Implementation Status
 
-Last reviewed: 2026-12-05
+Last reviewed: 2026-12-16
 
 Status legend:
 
@@ -59,6 +59,8 @@ Status legend:
 - [X] **Phase 10.** Completed rule consistency, retrospective robustness/stress testing and release assessment. Formal release is not cleared pending declared-environment and fresh security-audit verification.
 
 **Validation and release checkpoint:** Phases 1–10 are complete. The final local functional suite passed 146 tests and the 39 historical scenarios reconciled; the investment strategy did not establish consistent superiority or guaranteed accumulation. Formal release remains **not cleared**: the installed Pillow/Streamlit versions fall below declared minimums and a clean dependency installation, full-suite run and fresh vulnerability audit in the declared environment are outstanding. See [Phase 10 validation report](validation/phase10_report.md).
+
+The yfinance 1.x download API was checked against 1.8.0; the focused data-loader suite passed, including normalization of its MultiIndex price columns. The dependency range now allows yfinance 1.x. This validates the tested API and output shape, not live Yahoo Finance availability.
 
 Phase 3 uses synthetic example defaults of $1,000.00 cash and 0 BTC. They must not be treated as historical starting balances; users should supply balances that were actually available at the start of their replay period without committing private portfolio information.
 

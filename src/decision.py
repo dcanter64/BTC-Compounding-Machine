@@ -14,7 +14,7 @@ from src.data_loader import (
     validate_contiguous_days,
 )
 from src.signals import BUY, HOLD, SELL, build_signal_history, find_signal_events, validate_thresholds
-from src.trend_model import add_sigma_bands
+from src.trend_model import add_sigma_bands, is_residual_sigma_usable
 
 
 UNAVAILABLE = "UNAVAILABLE"
@@ -139,7 +139,7 @@ def calculate_expanding_log_trend(
             slope, intercept = np.polyfit(training_time, training_log_prices, deg=1)
             training_residuals = training_log_prices - (intercept + slope * training_time)
             sigma = float(np.std(training_residuals, ddof=0))
-            if not np.isfinite(sigma) or sigma <= np.finfo(float).eps:
+            if not is_residual_sigma_usable(sigma, training_log_prices):
                 raise DecisionError(
                     f"Residual sigma is not usable on {current_date.date()}."
                 )

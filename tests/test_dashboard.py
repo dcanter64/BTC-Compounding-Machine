@@ -245,12 +245,20 @@ def test_live_gate_blocks_unfinished_crossing_until_after_midnight(monkeypatch, 
     assert final.evaluated_at == after
 
 
-def test_fresh_data_with_unusable_model_variance_has_no_action(monkeypatch, tmp_path):
+@pytest.mark.parametrize(
+    "initial_log_price,daily_log_growth",
+    [(0.0, 0.0), (10.0, 0.01)],
+    ids=["constant", "exponential"],
+)
+def test_fresh_data_with_unusable_model_variance_has_no_action(
+    monkeypatch, tmp_path, initial_log_price, daily_log_growth
+):
     from src import data_loader
     from src.dashboard import gate_live_decision
     from src.decision import DecisionError
     prices = ohlcv_rule_prices((0, -2))
-    prices[["open", "high", "low", "close"]] = 1.0
+    close = np.exp(initial_log_price + daily_log_growth * np.arange(len(prices)))
+    prices = prices.assign(open=close, high=close, low=close, close=close)
     monkeypatch.setattr(data_loader, "HISTORY_START", prices["date"].iloc[0].date().isoformat())
     now = (prices["date"].iloc[-1] + pd.DateOffset(days=1)).tz_localize("UTC")
     snapshot = data_loader.load_market_data(tmp_path / "btc.csv", downloader=lambda *_: prices, as_of=now)
